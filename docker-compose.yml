@@ -1,0 +1,45 @@
+version: '3.7'
+
+services:
+  db:
+    # CHANGED: Updated to postgres:14 (Required by Windmill)
+    image: postgres:14
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_PASSWORD: changeme
+      POSTGRES_DB: windmill
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  windmill_server:
+    image: ghcr.io/windmill-labs/windmill:main
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgres://postgres:changeme@db/windmill
+      - BASE_URL=http://localhost:8000
+      - RUST_LOG=info
+      - NUM_WORKERS=1
+
+  windmill_worker:
+    image: ghcr.io/windmill-labs/windmill:main
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgres://postgres:changeme@db/windmill
+      - BASE_URL=http://localhost:8000
+    command: ["windmill", "worker"]
+
+volumes:
+  db_data:

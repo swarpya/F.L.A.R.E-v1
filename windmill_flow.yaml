@@ -1,0 +1,45 @@
+summary: ""
+description: ""
+value:
+  modules:
+    - id: a
+      value:
+        path: u/admin/router
+        type: script
+        is_trigger: false
+        input_transforms:
+          query:
+            expr: flow_input.query
+            type: javascript
+    - id: b
+      value:
+        path: u/admin/extractor
+        type: script
+        is_trigger: false
+        input_transforms:
+          tool:
+            expr: results.a
+            type: javascript
+          query:
+            expr: flow_input.query
+            type: javascript
+    - id: c
+      value:
+        path: u/admin/calculator
+        type: script
+        is_trigger: false
+        input_transforms:
+          params:
+            expr: results.b
+            type: javascript
+schema:
+  type: object
+  properties:
+    query:
+      type: string
+      default: ""
+      description: ""
+  required:
+    - query
+  order:
+    - query
